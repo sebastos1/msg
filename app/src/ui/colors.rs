@@ -1,4 +1,3 @@
-// theme.rs
 use eframe::egui;
 
 pub fn setup(ctx: &egui::Context) {
@@ -50,6 +49,10 @@ impl Theme {
     }
 
     pub fn col(&self, ctx: &egui::Context) -> &AppColors {
-        if ctx.style().visuals.dark_mode { &self.dark } else { &self.light }
+        if ctx.style().visuals.dark_mode {
+            &self.dark
+        } else {
+            &self.light
+        }
     }
 }
