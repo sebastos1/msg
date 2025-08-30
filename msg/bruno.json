@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "msg",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

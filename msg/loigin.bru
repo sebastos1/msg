@@ -1,0 +1,15 @@
+meta {
+  name: loigin
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://localhost:3033/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username":"testuser","password":"password123"}
+}
