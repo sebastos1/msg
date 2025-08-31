@@ -1,3 +1,3 @@
 # messaging app
 
-based on signal crypto
+based on signal crypto.
