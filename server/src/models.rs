@@ -5,6 +5,11 @@ use uuid::Uuid;
 pub struct RegisterRequest {
     pub username: String,
     pub password: String,
+    pub public_id_key: [u8; 32],
+    pub signed_key: [u8; 32],
+    #[serde(with = "serde_arrays")]
+    pub signature: [u8; 64],
+    pub ot_keys: Vec<[u8; 32]>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

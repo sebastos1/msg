@@ -1,5 +1,6 @@
 use crate::AppState;
 use crate::AuthResponse;
+use crate::storage::KeyStorage;
 use eframe::egui;
 
 impl crate::App {
@@ -57,23 +58,58 @@ impl crate::App {
                             .add_sized([card_width, 40.0], egui::Button::new(egui::RichText::new("Sign In").size(15.0)))
                             .clicked()
                         {
-                            self.handle_login();
+                            if let Err(e) = self.handle_login() {
+                                println!("Login error: {}", e);
+                            }
+                        }
+                    });
+
+                    ui.vertical_centered(|ui| {
+                        ui.label("Don't have an account?");
+                        if ui.link("Sign up").clicked() {
+                            self.state = AppState::Register;
+                            self.clear_form();
                         }
                     });
                 });
         });
     }
 
-    pub fn handle_login(&mut self) {
+    pub fn handle_login(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         if self.username.is_empty() || self.password.is_empty() {
             self.login_error = Some("Please enter username and password".to_string());
-            return;
+            return Ok(());
         }
 
+        match self.authenticate_and_load_keys() {
+            Ok((auth_response, storage, keys)) => {
+                if auth_response.success {
+                    if keys.is_some() {
+                        self.key_storage = Some(storage);
+                        println!("keys laoded: {:?}", keys);
+                        self.state = AppState::Dashboard;
+                        self.login_error = None;
+                    } else {
+                        self.login_error = Some("No local keys found. Please register first.".to_string());
+                    }
+                } else {
+                    self.login_error = Some(auth_response.message);
+                }
+            }
+            Err(e) => {
+                println!("Login error: {}", e);
+                self.login_error = Some("Failed to connect to server".to_string());
+            }
+        }
+
+        Ok(())
+    }
+
+    fn authenticate_and_load_keys(&self) -> Result<(AuthResponse, KeyStorage, Option<crate::crypto::KeyBundle>), Box<dyn std::error::Error>> {
         let username = self.username.clone();
         let password = self.password.clone();
 
-        let result = self.rt.block_on(async {
+        self.rt.block_on(async {
             let client = reqwest::Client::new();
             let response = client
                 .post("http://localhost:3033/login")
@@ -85,24 +121,15 @@ impl crate::App {
                 .await?;
 
             let auth_response: AuthResponse = response.json().await?;
-            Ok::<_, reqwest::Error>(auth_response)
-        });
 
-        match result {
-            Ok(auth_response) => {
-                if auth_response.success {
-                    if let Some(token) = auth_response.session_token {
-                        self.state = AppState::Dashboard(token);
-                        self.login_error = None;
-                    }
-                } else {
-                    self.login_error = Some(auth_response.message);
-                }
+            if auth_response.success {
+                let storage = crate::storage::KeyStorage::new(&username).await?;
+                let keys = storage.load_keys(&username).await?;
+                Ok((auth_response, storage, keys))
+            } else {
+                Ok((auth_response, crate::storage::KeyStorage::new("dummy").await?, None))
             }
-            Err(_) => {
-                self.login_error = Some("Failed to connect to server".to_string());
-            }
-        }
+        })
     }
 
     pub fn logout(&mut self) {
@@ -110,5 +137,6 @@ impl crate::App {
         self.username.clear();
         self.password.clear();
         self.login_error = None;
+        self.key_storage = None;
     }
 }

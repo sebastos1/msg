@@ -3,6 +3,31 @@ use bcrypt::{DEFAULT_COST, hash, verify};
 
 use crate::{AppState, db::*, models::*};
 
+pub async fn get_user_keys(
+    State(state): State<AppState>,
+    axum::extract::Path(username): axum::extract::Path<String>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    println!("Fetching public keys for user: {}", username);
+    match get_public_keys(&state.db, &username).await {
+        Ok(Some(keys)) => Ok(Json(serde_json::json!({
+            "success": true,
+            "username": username,
+            "id_key": keys.0,
+            "signed_key": keys.1,
+            "signature": keys.2,
+            "ot_keys": keys.3
+        }))),
+        Ok(None) => Ok(Json(serde_json::json!({
+            "success": false,
+            "message": "User not found"
+        }))),
+        Err(e) => {
+            eprintln!("Database error: {}", e);
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+}
+
 pub async fn register_user(
     State(state): State<AppState>,
     Json(request): Json<RegisterRequest>,
@@ -16,11 +41,36 @@ pub async fn register_user(
         }));
     }
 
+    if request.ot_keys.is_empty() {
+        return Ok(Json(AuthResponse {
+            success: false,
+            message: "At least one one-time prekey required".to_string(),
+            user_id: None,
+            session_token: None,
+        }));
+    }
+
     let password_hash =
         hash(request.password, DEFAULT_COST).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    match create_user(&state.db, &request.username, &password_hash).await {
+    match create_user(
+        &state.db,
+        &request.username,
+        &password_hash,
+        &request.public_id_key,
+        &request.signed_key,
+        &request.signature,
+        &request.ot_keys,
+    )
+    .await
+    {
         Ok(user_id) => {
+            println!(
+                "Registered user {} with {} one-time prekeys",
+                request.username,
+                request.ot_keys.len()
+            );
+
             let session_token = create_session(&state.db, user_id)
                 .await
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -40,7 +90,10 @@ pub async fn register_user(
                 session_token: None,
             }))
         }
-        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+        Err(e) => {
+            eprintln!("Database error: {}", e);
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
     }
 }
 

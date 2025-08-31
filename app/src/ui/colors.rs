@@ -7,7 +7,7 @@ pub fn setup(ctx: &egui::Context) {
 
 fn dark(style: &mut egui::Style) {
     let col = &mut style.visuals;
-    col.panel_fill = egui::Color32::from_rgb(15, 15, 15);
+    // col.panel_fill = egui::Color32::from_rgb(15, 15, 15);
     // col.widgets.inactive.weak_bg_fill = egui::Color32::from_rgb(60, 60, 60);
     // col.widgets.active.weak_bg_fill = egui::Color32::from_rgb(200, 50, 50);
     // col.window_fill = egui::Color32::from_rgb(244, 0, 0);
@@ -17,9 +17,9 @@ fn dark(style: &mut egui::Style) {
 
 fn light(style: &mut egui::Style) {
     let col = &mut style.visuals;
-    col.panel_fill = egui::Color32::from_rgb(200, 200, 200);
-    col.widgets.inactive.weak_bg_fill = egui::Color32::from_rgb(200, 200, 200);
-    col.widgets.active.weak_bg_fill = egui::Color32::from_rgb(200, 50, 50);
+    // col.panel_fill = egui::Color32::from_rgb(200, 200, 200);
+    // col.widgets.inactive.weak_bg_fill = egui::Color32::from_rgb(200, 200, 200);
+    // col.widgets.active.weak_bg_fill = egui::Color32::from_rgb(200, 50, 50);
     // col.window_fill = egui::Color32::from_rgb(240, 240, 240);
     col.window_stroke = egui::Stroke::NONE;
     col.widgets.noninteractive.bg_stroke = egui::Stroke::NONE;
@@ -49,10 +49,6 @@ impl Theme {
     }
 
     pub fn col(&self, ctx: &egui::Context) -> &AppColors {
-        if ctx.style().visuals.dark_mode {
-            &self.dark
-        } else {
-            &self.light
-        }
+        if ctx.style().visuals.dark_mode { &self.dark } else { &self.light }
     }
 }

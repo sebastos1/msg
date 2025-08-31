@@ -33,6 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = Router::new()
         .route("/register", post(register_user))
         .route("/login", post(login_user))
+        .route("/users/{username}/keys", get(get_user_keys))
         .route("/health", get(|| async { "OK" }))
         .layer(CorsLayer::permissive())
         .with_state(state);
